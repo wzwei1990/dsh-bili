@@ -56,6 +56,8 @@ export interface ConfigShape {
   amagiBilibiliCookies: string
   /** 抖音 cookies.txt（yt-dlp 路径用，可选） */
   douyinCookiesFile: string
+  /** 头条 cookies.txt（yt-dlp 路径用，可选） */
+  toutiaoCookiesFile: string
   /** 日志级别 */
   logLevel: 'debug' | 'info' | 'warn'
 }
@@ -110,6 +112,8 @@ export const Config = z.object({
     .description('amagi B 站 cookie（可选；留空=复用 dsh-bili 自己的 B 站 cookie，随请求下发）').volatile(),
   douyinCookiesFile: z.string().default('')
     .description('抖音 cookies.txt 路径（仅 yt-dlp 路径需要；amagi 不需要）').volatile(),
+  toutiaoCookiesFile: z.string().default('')
+    .description('头条 cookies.txt 路径（仅 yt-dlp 路径需要；不填走游客态）').volatile(),
   logLevel: z.union([z.const('debug'), z.const('info'), z.const('warn')]).default('info')
     .description('日志级别').volatile(),
 })
@@ -139,6 +143,7 @@ export const DEFAULTS: ConfigShape = {
   amagiDouyinCookies: '',
   amagiBilibiliCookies: '',
   douyinCookiesFile: '',
+  toutiaoCookiesFile: '',
   logLevel: 'info',
 }
 
@@ -158,7 +163,7 @@ export function readVolatile<T>(value: unknown): T | undefined {
 
 const STRING_KEYS = new Set<keyof ConfigShape>([
   'sessdata', 'cookieFile', 'ffmpegPath', 'ytdlpPath', 'amagiBaseUrl',
-  'amagiDouyinCookies', 'amagiBilibiliCookies', 'douyinCookiesFile',
+  'amagiDouyinCookies', 'amagiBilibiliCookies', 'douyinCookiesFile', 'toutiaoCookiesFile',
 ])
 const BOOLEAN_KEYS = new Set<keyof ConfigShape>(['allowWrite', 'autoWatchOwnComments', 'storyboard'])
 

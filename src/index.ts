@@ -25,6 +25,7 @@ import { StoryboardService } from './services.js'
 import { registerTools } from './tools.js'
 import { analyzeBili } from './analysis.js'
 import { buildDouyinAnalysis, probeDouyinQuick } from './douyin.js'
+import { buildToutiaoAnalysis, probeToutiao } from './toutiao.js'
 import { fetchDouyinWork } from './amagi.js'
 import { MIN_REAL_COOKIE_LENGTH, readCookieFromProfiles } from './profilecookie.js'
 import { createAmagiCookieResolver, preferConfigured } from './amagicookie.js'
@@ -289,6 +290,14 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
       ...(config.storyboard ? { storyboard } : {}),
       log,
     }),
+    toutiao: (input: string) => buildToutiaoAnalysis(input, {
+      maxHeight: 1080,
+      ffmpegPath: config.ffmpegPath,
+      ytdlpPath: config.ytdlpPath,
+      ...(config.toutiaoCookiesFile === '' ? {} : { cookiesFile: config.toutiaoCookiesFile }),
+      ...(config.storyboard ? { storyboard } : {}),
+      log,
+    }),
     log,
   })
 
@@ -299,6 +308,21 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
       resolve: (input: string) => client.resolve(input),
       subtitle: (input: string, options?: { maxChars?: number }) => client.readSubtitle(input, options),
       card: (input: string) => client.card(input),
+      /** 头条完整分析（视频/音频/分镜；给 napcat 用） */
+      toutiaoAnalyze: (input: string) => buildToutiaoAnalysis(input, {
+        maxHeight: 1080,
+        ffmpegPath: config.ffmpegPath,
+        ytdlpPath: config.ytdlpPath,
+        ...(config.toutiaoCookiesFile === '' ? {} : { cookiesFile: config.toutiaoCookiesFile }),
+        ...(config.storyboard ? { storyboard } : {}),
+        log,
+      }),
+      /** 头条元数据（不下载） */
+      toutiaoMeta: (input: string) => probeToutiao(input, {
+        ytdlpPath: config.ytdlpPath,
+        ...(config.toutiaoCookiesFile === '' ? {} : { cookiesFile: config.toutiaoCookiesFile }),
+        log,
+      }),
       /** 抖音完整分析（视频/音频/分镜；napcat 自动出分镜用） */
       douyinAnalyze: (input: string) => buildDouyinAnalysis(input, {
         maxHeight: config.douyinMaxHeight,

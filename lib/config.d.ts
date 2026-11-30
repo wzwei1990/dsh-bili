@@ -55,6 +55,8 @@ export interface ConfigShape {
     amagiBilibiliCookies: string;
     /** 抖音 cookies.txt（yt-dlp 路径用，可选） */
     douyinCookiesFile: string;
+    /** 头条 cookies.txt（yt-dlp 路径用，可选） */
+    toutiaoCookiesFile: string;
     /** 日志级别 */
     logLevel: 'debug' | 'info' | 'warn';
 }
@@ -83,6 +85,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     amagiDouyinCookies: z<string, string, "volatile-defined">;
     amagiBilibiliCookies: z<string, string, "volatile-defined">;
     douyinCookiesFile: z<string, string, "volatile-defined">;
+    toutiaoCookiesFile: z<string, string, "volatile-defined">;
     logLevel: z<"debug" | "info" | "warn", "debug" | "info" | "warn", "volatile-defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     sessdata: z<string, string, "volatile-defined">;
@@ -109,6 +112,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     amagiDouyinCookies: z<string, string, "volatile-defined">;
     amagiBilibiliCookies: z<string, string, "volatile-defined">;
     douyinCookiesFile: z<string, string, "volatile-defined">;
+    toutiaoCookiesFile: z<string, string, "volatile-defined">;
     logLevel: z<"debug" | "info" | "warn", "debug" | "info" | "warn", "volatile-defined">;
 }>>, "plain">;
 export declare const DEFAULTS: ConfigShape;

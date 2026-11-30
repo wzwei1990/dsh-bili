@@ -121,6 +121,15 @@
           hint: '配了 amagi 就不需要；只有你想在没有 amagi 时用 yt-dlp 才用到。',
         },
 
+        { section: '头条解析参数' },
+        {
+          key: 'toutiaoCookiesFile',
+          label: 'cookies.txt 路径（可选）',
+          kind: 'text',
+          placeholder: '留空 = 游客态；部分头条内容需要登录 cookie',
+          hint: '仅头条解析（toutiao_parse）用；普通公开视频留空即可。',
+        },
+
         { section: '日志' },
         {
           key: 'logLevel',

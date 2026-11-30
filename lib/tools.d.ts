@@ -10,6 +10,7 @@ import type { SearchClient } from './search.js';
 import type { CommentClient } from './comments.js';
 import type { ReplyWatchStore } from './replywatch.js';
 import type { DouyinAnalysis } from './douyin.js';
+import type { ToutiaoAnalysis } from './toutiao.js';
 import type { BiliAnalysis } from './analysis.js';
 export interface ToolDeps {
     subtitleMaxChars: number;
@@ -31,6 +32,7 @@ export interface ToolDeps {
     };
     /** 抖音解析（A 档：yt-dlp + ffmpeg） */
     douyin?: (input: string) => Promise<DouyinAnalysis>;
+    toutiao?: (input: string) => Promise<ToutiaoAnalysis>;
     /** B 站分析（音频 + 分镜，A 档对齐） */
     biliAnalyze?: (input: string) => Promise<BiliAnalysis>;
     log: (level: 'debug' | 'info' | 'warn', message: string) => void;

@@ -14,6 +14,7 @@ import type { CommentClient } from './comments.js'
 import type { ReplyWatchStore } from './replywatch.js'
 import { checkReplyWatches } from './replycheck.js'
 import type { DouyinAnalysis } from './douyin.js'
+import type { ToutiaoAnalysis } from './toutiao.js'
 import type { BiliAnalysis } from './analysis.js'
 
 export interface ToolDeps {
@@ -32,6 +33,7 @@ export interface ToolDeps {
   cookieInfo?: () => { source: string; length: number; normalized: number }
   /** 抖音解析（A 档：yt-dlp + ffmpeg） */
   douyin?: (input: string) => Promise<DouyinAnalysis>
+  toutiao?: (input: string) => Promise<ToutiaoAnalysis>
   /** B 站分析（音频 + 分镜，A 档对齐） */
   biliAnalyze?: (input: string) => Promise<BiliAnalysis>
   log: (level: 'debug' | 'info' | 'warn', message: string) => void
@@ -101,6 +103,48 @@ export function registerTools(ctx: Context, client: BiliClient, deps: ToolDeps):
       }
     },
   }))
+
+  if (deps.toutiao !== undefined) {
+    ctx.tools.register(defineTool({
+      name: 'toutiao_parse',
+      description: '解析一个今日头条视频链接（yt-dlp + ffmpeg）：返回标题/作者/时长/分辨率，并把视频、16k 音频、9 帧分镜图落到本地。'
+        + '音频可再用 tts_transcribe 转写，分镜图用 read_image 看画面；不依赖头条签名服务。',
+      parameters: {
+        url: { type: 'string', required: true, description: '头条视频链接 / 含链接的一段话（toutiao.com、m.toutiao.com）' },
+      },
+      output: textOutput(),
+      isConcurrencySafe: () => false,
+      execute: async args => {
+        const input = args as { url: string }
+        try {
+          const analysis = await deps.toutiao?.(input.url)
+          if (analysis === undefined) return '头条解析不可用：插件未启用该能力'
+          const meta = analysis.meta
+          const resolution = meta.width !== undefined && meta.height !== undefined
+            ? String(meta.width) + '×' + String(meta.height) + (meta.fps === undefined ? '' : '@' + String(Math.round(meta.fps)) + 'fps')
+            : '未知'
+          const lines = [
+            '【头条解析】' + meta.title,
+            '作者：' + (meta.uploader === '' ? '未知' : meta.uploader) + '　时长：' + durationText(meta.durationSec) + '　画面：' + resolution,
+            '链接：' + meta.webpageUrl,
+            '视频：' + analysis.videoPath,
+          ]
+          if (analysis.audioPath !== undefined) lines.push('音频（16k 单声道，可交给 tts_transcribe 转写）：' + analysis.audioPath)
+          if (analysis.storyboard !== undefined) {
+            lines.push('分镜：' + analysis.storyboard.imagePath)
+            lines.push('时间轴：' + analysis.storyboard.timeline.map((t: { index: number; label: string }) => '#' + String(t.index) + ' ' + t.label).join('  '))
+          }
+          lines.push('')
+          lines.push('下一步：① tts_transcribe(音频) 拿台词；② read_image(分镜图) 看画面/构图。')
+          return lines.join('\n')
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          deps.log('warn', '头条解析失败: ' + message)
+          return '头条解析失败：' + message
+        }
+      },
+    }))
+  }
 
   ctx.tools.register(defineTool({
     name: 'bili_subtitle',
