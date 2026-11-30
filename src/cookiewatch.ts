@@ -5,10 +5,12 @@
  * 宿主只写 profile 的 cordis.patch.yml，并不会重跑 apply —— 于是 cookie.txt
  * 还是旧值，bili_doctor 报"未登录"，用户以为保存失败。
  *
- * 做法：低频轮询 profile 配置文件（默认 5s），只在 mtime/size 变化时才解析，
- * 发现值变了就写进 cookie 文件。开销只有一次 stat，不读文件内容。
+ * 做法（2026-11-30 起）：
+ *   ① 主路径：监听 `settings/document-updated`，只认 ns=dsh-bili，保存后立即 sync；
+ *   ② 兜底：低频轮询 profile 文件（默认 5s），接住手动改文件等事件感知不到的情况。
+ * 两条路都只在内容真正变化时写 cookie 文件并热更新客户端。
  */
-import { statSync, writeFileSync, mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { readCookieFromProfiles, MIN_REAL_COOKIE_LENGTH } from './profilecookie.js'
 
@@ -56,15 +58,29 @@ function sameStamps(a: readonly Stamp[], b: readonly Stamp[]): boolean {
   return true
 }
 
+export interface CookieWatcher {
+  /** 立即同步一次（事件监听用；force=true 跳过 mtime 指纹，只比对内容） */
+  sync: (force?: boolean) => void
+  /** 停止轮询 */
+  stop: () => void
+}
+
 /**
- * 启动监听，返回停止函数（挂到 ctx.effect 的 disposer）。
- * 首次调用只记录指纹，不会重复写文件；之后只有真正变化才同步。
+ * 启动监听：事件触发用 sync()，轮询兜底外部改文件。
+ * 首次调用只读基线，不会重复写文件；内容不变直接返回。
  */
-export function watchProfileCookie(options: WatchOptions): () => void {
+export function watchProfileCookie(options: WatchOptions): CookieWatcher {
   const { cookieFile, log } = options
   const intervalMs = Math.max(1000, options.intervalMs ?? 5000)
   let stamps: Stamp[] = []
+  // 基线：用 cookie.txt 现有内容初始化。否则启动后第一次「任何插件保存」
+  // 都会因为 mtime 变化而白写一次，并打两条误导性日志。
   let lastWritten = ''
+  try {
+    lastWritten = readFileSync(cookieFile, 'utf8').trim()
+  } catch {
+    // 文件不存在 = 真正的空基线
+  }
 
   const currentFiles = (): string[] => {
     const probe = readCookieFromProfiles()
@@ -80,12 +96,12 @@ export function watchProfileCookie(options: WatchOptions): () => void {
   ].filter(f => f !== '')
   stamps = stampOf(known)
 
-  const timer = setInterval(() => {
+  const sync = (force = false): void => {
     try {
       // 目录里可能新增 profile 文件，所以每轮重新枚举一次（stat 成本极低）
       const files = Array.from(new Set([...known, ...currentFiles()]))
       const next = stampOf(files)
-      if (sameStamps(stamps, next)) return
+      if (!force && sameStamps(stamps, next)) return
       stamps = next
       const probe = readCookieFromProfiles()
       if (probe === undefined) return
@@ -109,9 +125,11 @@ export function watchProfileCookie(options: WatchOptions): () => void {
     } catch {
       // 轮询失败不该影响插件主干
     }
-  }, intervalMs)
+  }
+
+  const timer = setInterval(sync, intervalMs)
   // Node 里 unref 让定时器不阻止进程退出
   ;(timer as unknown as { unref?: () => void }).unref?.()
 
-  return () => clearInterval(timer)
+  return { sync, stop: () => clearInterval(timer) }
 }

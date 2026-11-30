@@ -11,8 +11,14 @@ export interface WatchOptions {
      */
     onCookie?: (cookie: string) => void;
 }
+export interface CookieWatcher {
+    /** 立即同步一次（事件监听用；force=true 跳过 mtime 指纹，只比对内容） */
+    sync: (force?: boolean) => void;
+    /** 停止轮询 */
+    stop: () => void;
+}
 /**
- * 启动监听，返回停止函数（挂到 ctx.effect 的 disposer）。
- * 首次调用只记录指纹，不会重复写文件；之后只有真正变化才同步。
+ * 启动监听：事件触发用 sync()，轮询兜底外部改文件。
+ * 首次调用只读基线，不会重复写文件；内容不变直接返回。
  */
-export declare function watchProfileCookie(options: WatchOptions): () => void;
+export declare function watchProfileCookie(options: WatchOptions): CookieWatcher;

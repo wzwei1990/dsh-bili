@@ -127,19 +127,29 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
   let cookieSource = fileCookie !== '' ? cookieFile : 'config'
   log('info', 'cookie 来源=' + cookieSource + '，原始长度=' + String(cookieValue.length))
 
-  // 设置页保存后"立即"同步：宿主改配置不会重跑 apply，所以低频轮询 profile 配置，
-  // 只在 mtime/size 变化时重新解析并写 cookie.txt，同时热更新运行中的客户端（无需重启）。
-  ctx.effect(() =>
-    watchProfileCookie({
-      cookieFile,
-      log,
-      onCookie: (cookie) => {
-        client.setCookie(cookie)
-        search.setCookie(cookie)
-        comments.setCookie(cookie)
-      },
-    }),
-  )
+  // 设置页保存后立即同步：事件监听（只认 dsh-bili 命名空间）+ 低频轮询兜底外部改文件，
+  // 内容真正变化时才写 cookie.txt 并热更新运行中的客户端（无需重启、不用等 5s）。
+  const cookieWatcher = watchProfileCookie({
+    cookieFile,
+    log,
+    onCookie: (cookie) => {
+      client.setCookie(cookie)
+      search.setCookie(cookie)
+      comments.setCookie(cookie)
+    },
+  })
+  ctx.effect(() => () => cookieWatcher.stop())
+  // 事件优先：只认自己的命名空间，保存后毫秒级同步（不用等 5s 轮询）
+  ctx.effect(() => {
+    const on = (ctx as unknown as {
+      on?: (name: string, listener: (ns: string) => void) => () => void
+    }).on
+    if (typeof on !== 'function') return () => undefined
+    return on.call(ctx, 'settings/document-updated', (ns: string) => {
+      if (ns !== 'dsh-bili') return
+      cookieWatcher.sync(true)
+    })
+  })
 
   // B 站滚动刷新 SESSDATA：跟随 Set-Cookie 回写文件（每分钟最多一次），避免"网页有效、插件失效"
   let lastCookiePersistAt = 0
