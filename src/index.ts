@@ -30,6 +30,7 @@ import { fetchDouyinWork } from './amagi.js'
 import { MIN_REAL_COOKIE_LENGTH, readCookieFromProfiles } from './profilecookie.js'
 import { createAmagiCookieResolver, preferConfigured } from './amagicookie.js'
 import { watchProfileCookie } from './cookiewatch.js'
+import { checkBiliCookieHealth, checkDouyinCookieHealth, type CookieHealthState } from './health.js'
 
 export { Config }
 
@@ -150,6 +151,46 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
       cookieWatcher.sync(true)
     })
   })
+
+  // cookie 健康检查：定时看 B 站登录态，失效时 warn（不发下载请求）
+  let biliHealth: CookieHealthState = 'unknown'
+  let douyinHealth: CookieHealthState = 'unknown'
+  let biliHealthCheckedAt = 0
+  const runBiliHealth = async (): Promise<void> => {
+    const result = await checkBiliCookieHealth(client.cookieValue)
+    biliHealthCheckedAt = Date.now()
+    if (result.state === 'ok' && biliHealth !== 'ok') log('info', 'B站 cookie 健康检查：登录有效')
+    if (result.state === 'invalid' && biliHealth !== 'invalid') {
+      log('warn', 'B站 cookie 已失效（' + (result.message ?? '未知原因') + '），请在设置页更新 SESSDATA')
+    }
+    biliHealth = result.state
+  }
+  const runDouyinHealth = async (): Promise<void> => {
+    if (config.amagiBaseUrl === '') return
+    const result = await checkDouyinCookieHealth(config.amagiBaseUrl, config.amagiDouyinCookies, config.douyinHealthProbeId)
+    biliHealthCheckedAt = Date.now()
+    if (result.state === 'ok' && douyinHealth !== 'ok') log('info', '抖音 cookie 健康检查：解析正常')
+    if (result.state === 'invalid' && douyinHealth !== 'invalid') {
+      log('warn', '抖音 cookie 已失效（' + (result.message ?? '未知原因') + '），请在设置页更新 amagi 抖音 cookie')
+    }
+    if (result.state === 'unknown') log('debug', '抖音健康检查未通过: ' + (result.message ?? ''))
+    douyinHealth = result.state
+  }
+  const healthMinutes = Math.max(0, config.cookieHealthMinutes)
+  if (healthMinutes > 0) {
+    const checkAll = (): void => {
+      void runBiliHealth()
+      void runDouyinHealth()
+    }
+    const first = setTimeout(checkAll, 60_000)
+    const timer = setInterval(checkAll, healthMinutes * 60_000)
+    ;(first as unknown as { unref?: () => void }).unref?.()
+    ;(timer as unknown as { unref?: () => void }).unref?.()
+    ctx.effect(() => () => {
+      clearTimeout(first)
+      clearInterval(timer)
+    })
+  }
 
   // B 站滚动刷新 SESSDATA：跟随 Set-Cookie 回写文件（每分钟最多一次），避免"网页有效、插件失效"
   let lastCookiePersistAt = 0
@@ -318,6 +359,8 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
       resolve: (input: string) => client.resolve(input),
       subtitle: (input: string, options?: { maxChars?: number }) => client.readSubtitle(input, options),
       card: (input: string) => client.card(input),
+      /** cookie 健康状态（只读；给 napcat/诊断用） */
+      cookieHealth: () => ({ bili: biliHealth, douyin: douyinHealth, checkedAt: biliHealthCheckedAt }),
       /** 头条完整分析（视频/音频/分镜；给 napcat 用） */
       toutiaoAnalyze: (input: string) => buildToutiaoAnalysis(input, {
         maxHeight: 1080,

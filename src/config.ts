@@ -58,6 +58,10 @@ export interface ConfigShape {
   douyinCookiesFile: string
   /** 头条 cookies.txt（yt-dlp 路径用，可选） */
   toutiaoCookiesFile: string
+  /** B 站 cookie 健康检查间隔（分钟，0=关闭） */
+  cookieHealthMinutes: number
+  /** 抖音健康检查用的探针作品 id（留空=不检查） */
+  douyinHealthProbeId: string
   /** 日志级别 */
   logLevel: 'debug' | 'info' | 'warn'
 }
@@ -114,6 +118,10 @@ export const Config = z.object({
     .description('抖音 cookies.txt 路径（仅 yt-dlp 路径需要；amagi 不需要）').volatile(),
   toutiaoCookiesFile: z.string().default('')
     .description('头条 cookies.txt 路径（仅 yt-dlp 路径需要；不填走游客态）').volatile(),
+  cookieHealthMinutes: z.natural().default(1440)
+    .description('B 站 cookie 健康检查间隔（分钟，0=关闭）').volatile(),
+  douyinHealthProbeId: z.string().default('7619597883055565242')
+    .description('抖音健康检查用的探针作品 id（留空=不检查）').volatile(),
   logLevel: z.union([z.const('debug'), z.const('info'), z.const('warn')]).default('info')
     .description('日志级别').volatile(),
 })
@@ -144,6 +152,8 @@ export const DEFAULTS: ConfigShape = {
   amagiBilibiliCookies: '',
   douyinCookiesFile: '',
   toutiaoCookiesFile: '',
+  cookieHealthMinutes: 1440,
+  douyinHealthProbeId: '7619597883055565242',
   logLevel: 'info',
 }
 
@@ -163,7 +173,7 @@ export function readVolatile<T>(value: unknown): T | undefined {
 
 const STRING_KEYS = new Set<keyof ConfigShape>([
   'sessdata', 'cookieFile', 'ffmpegPath', 'ytdlpPath', 'amagiBaseUrl',
-  'amagiDouyinCookies', 'amagiBilibiliCookies', 'douyinCookiesFile', 'toutiaoCookiesFile',
+  'amagiDouyinCookies', 'amagiBilibiliCookies', 'douyinCookiesFile', 'toutiaoCookiesFile', 'douyinHealthProbeId',
 ])
 const BOOLEAN_KEYS = new Set<keyof ConfigShape>(['allowWrite', 'autoWatchOwnComments', 'storyboard'])
 

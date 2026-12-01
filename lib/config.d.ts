@@ -57,6 +57,10 @@ export interface ConfigShape {
     douyinCookiesFile: string;
     /** 头条 cookies.txt（yt-dlp 路径用，可选） */
     toutiaoCookiesFile: string;
+    /** B 站 cookie 健康检查间隔（分钟，0=关闭） */
+    cookieHealthMinutes: number;
+    /** 抖音健康检查用的探针作品 id（留空=不检查） */
+    douyinHealthProbeId: string;
     /** 日志级别 */
     logLevel: 'debug' | 'info' | 'warn';
 }
@@ -86,6 +90,8 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     amagiBilibiliCookies: z<string, string, "volatile-defined">;
     douyinCookiesFile: z<string, string, "volatile-defined">;
     toutiaoCookiesFile: z<string, string, "volatile-defined">;
+    cookieHealthMinutes: z<number, number, "volatile-defined">;
+    douyinHealthProbeId: z<string, string, "volatile-defined">;
     logLevel: z<"debug" | "info" | "warn", "debug" | "info" | "warn", "volatile-defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     sessdata: z<string, string, "volatile-defined">;
@@ -113,6 +119,8 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     amagiBilibiliCookies: z<string, string, "volatile-defined">;
     douyinCookiesFile: z<string, string, "volatile-defined">;
     toutiaoCookiesFile: z<string, string, "volatile-defined">;
+    cookieHealthMinutes: z<number, number, "volatile-defined">;
+    douyinHealthProbeId: z<string, string, "volatile-defined">;
     logLevel: z<"debug" | "info" | "warn", "debug" | "info" | "warn", "volatile-defined">;
 }>>, "plain">;
 export declare const DEFAULTS: ConfigShape;

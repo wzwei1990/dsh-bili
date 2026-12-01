@@ -100,6 +100,21 @@
           hint: '留空 = 自动复用上面 B 站账号里的那份 cookie（会跟随 Set-Cookie 自动刷新）；填了则用填的。',
         },
 
+        {
+          key: 'cookieHealthMinutes',
+          label: 'cookie 健康检查间隔（分钟，0=关闭）',
+          kind: 'number',
+          hint: '默认 1440（一天一次）。定时查 B 站 nav 登录态，失效时在日志 warn 提示更新 SESSDATA；不发起下载。',
+        },
+
+        {
+          key: 'douyinHealthProbeId',
+          label: '抖音健康检查探针作品 id（留空=不检查）',
+          kind: 'text',
+          placeholder: '默认 7619597883055565242（lightbringer1990 的公开作品）；失效可换任意公开作品 id',
+          hint: '定时用该作品探一次 amagi 抖音链路：能取到=健康；COOKIE_EXPIRED=cookie 失效；签名/IP 问题只记 debug。',
+        },
+
         { section: '抖音解析参数' },
         {
           key: 'douyinMaxHeight',
