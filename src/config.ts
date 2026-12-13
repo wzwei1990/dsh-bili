@@ -189,6 +189,7 @@ export function readVolatile<T>(value: unknown): T | undefined {
 const STRING_KEYS = new Set<keyof ConfigShape>([
   'sessdata', 'cookieFile', 'ffmpegPath', 'ytdlpPath', 'amagiBaseUrl',
   'amagiDouyinCookies', 'amagiBilibiliCookies', 'douyinCookiesFile', 'toutiaoCookiesFile', 'douyinHealthProbeId',
+  'xVideoDir', 'xCookies', 'xCookiesFile',
 ])
 const BOOLEAN_KEYS = new Set<keyof ConfigShape>(['allowWrite', 'autoWatchOwnComments', 'storyboard'])
 
