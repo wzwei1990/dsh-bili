@@ -1,8 +1,10 @@
 /** X / Twitter 视频解析：yt-dlp 取元数据 + 下载到固定归档目录。 */
 import { copyFile, mkdir } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import { join } from 'node:path'
 
 import { runBinary } from './deps.js'
+import type { StoryboardOutcome, StoryboardService } from './services.js'
 import { downloadWithYtDlp, resolveYtDlp, ytdlpArgs } from './ytdlp.js'
 
 export interface XAnalysis {
@@ -15,6 +17,9 @@ export interface XAnalysis {
   width?: number
   height?: number
   videoPath: string
+  audioPath?: string
+  storyboard?: StoryboardOutcome
+  storyboardError?: string
 }
 
 export interface XOptions {
@@ -26,6 +31,12 @@ export interface XOptions {
   cookiesFile?: string
   /** 直接使用浏览器 Cookie Header（不写 cookies.txt） */
   cookieHeader?: string
+  /** ffmpeg 路径（空=自动探测） */
+  ffmpegPath?: string
+  /** X 音频输出目录（默认 <dir>/../audio） */
+  audioDir?: string
+  /** 分镜服务（传了才抽帧） */
+  storyboard?: StoryboardService
   log?: (level: 'debug' | 'info' | 'warn', message: string) => void
 }
 
@@ -93,6 +104,28 @@ export async function analyzeX(input: string, options: XOptions = {}): Promise<X
     const target = join(dir, safeName(uploader) + '-' + id + '.mp4')
     await copyFile(downloaded.filePath, target)
     log('info', 'X 视频已归档: ' + target)
+    let audioPath: string | undefined
+    const audioDir = options.audioDir ?? join(dirname(target), '..', 'audio')
+    if (options.ffmpegPath !== undefined || true) {
+      try {
+        await mkdir(audioDir, { recursive: true })
+        const wav = join(audioDir, id + '.wav')
+        const ffmpeg = options.ffmpegPath !== undefined && options.ffmpegPath !== '' ? options.ffmpegPath : 'ffmpeg'
+        await runBinary(ffmpeg, ['-y', '-loglevel', 'error', '-i', target, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav], 120_000)
+        audioPath = wav
+      } catch (error) {
+        log('warn', 'X 抽音频失败: ' + (error instanceof Error ? error.message : String(error)))
+      }
+    }
+    let storyboard: StoryboardOutcome | undefined
+    let storyboardError: string | undefined
+    if (options.storyboard !== undefined) {
+      try {
+        storyboard = await options.storyboard.buildFromLocalFile(target)
+      } catch (error) {
+        storyboardError = error instanceof Error ? error.message : String(error)
+      }
+    }
     return {
       platform: 'x',
       id,
@@ -103,6 +136,9 @@ export async function analyzeX(input: string, options: XOptions = {}): Promise<X
       ...(typeof meta.width === 'number' ? { width: meta.width } : {}),
       ...(typeof meta.height === 'number' ? { height: meta.height } : {}),
       videoPath: target,
+      ...(audioPath === undefined ? {} : { audioPath }),
+      ...(storyboard === undefined ? {} : { storyboard }),
+      ...(storyboardError === undefined ? {} : { storyboardError }),
     }
   } finally {
     const { rm } = await import('node:fs/promises')

@@ -263,18 +263,21 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
   const amagiCookieTimer = setInterval(syncAmagiCookies, 30_000)
   amagiCookieTimer.unref?.()
 
-  const storyboard = new StoryboardService({
+  const makeStoryboard = (outputRoot: string): StoryboardService => new StoryboardService({
     client,
     enabled: config.storyboard,
     frames: config.storyboardFrames,
     maxMinutes: config.maxStoryboardMinutes,
     ffmpegPath: config.ffmpegPath,
     ytdlpPath: config.ytdlpPath,
-    outputRoot: join(biliRoot, 'storyboards'),
+    outputRoot,
     ...(config.amagiBaseUrl === '' ? {} : { amagiBaseUrl: config.amagiBaseUrl }),
     amagiBilibiliCookies: () => config.amagiBilibiliCookies,
     log,
   })
+  const storyboard = makeStoryboard(join(biliRoot, 'storyboards'))
+  const douyinStoryboard = makeStoryboard(join(mediaRoot, 'douyin', 'storyboards'))
+  const xStoryboard = makeStoryboard(join(xRoot, 'storyboards'))
 
   // 搜索缓存（内存）：同一关键词/UP 短时间内不重复打接口
   const searchCache = new Map<string, { value: unknown; at: number }>()
@@ -374,12 +377,15 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
       ...(config.amagiBaseUrl === '' ? {} : { amagiBaseUrl: config.amagiBaseUrl }),
       ...(config.amagiDouyinCookies === '' ? {} : { amagiDouyinCookies: config.amagiDouyinCookies }),
       ...(config.douyinCookiesFile === '' ? {} : { cookiesFile: config.douyinCookiesFile }),
-      ...(config.storyboard ? { storyboard } : {}),
+      ...(config.storyboard ? { storyboard: douyinStoryboard } : {}),
       log,
     }),
     x: (input: string) => analyzeX(input, {
       ytdlpPath: config.ytdlpPath,
       dir: xArchiveDir,
+      audioDir: join(xRoot, 'audio'),
+      ffmpegPath: config.ffmpegPath,
+      ...(config.storyboard ? { storyboard: xStoryboard } : {}),
       ...(existsSync(xCookiesFile) ? { cookiesFile: xCookiesFile } : {}),
       log,
     }),
@@ -427,7 +433,7 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
         ...(config.amagiBaseUrl === '' ? {} : { amagiBaseUrl: config.amagiBaseUrl }),
         ...(config.amagiDouyinCookies === '' ? {} : { amagiDouyinCookies: config.amagiDouyinCookies }),
         ...(config.douyinCookiesFile === '' ? {} : { cookiesFile: config.douyinCookiesFile }),
-        ...(config.storyboard ? { storyboard } : {}),
+        ...(config.storyboard ? { storyboard: douyinStoryboard } : {}),
         log,
       }),
       /** 抖音元数据（优先 amagi；给 napcat 主动发言用，不下载视频） */
