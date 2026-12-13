@@ -42,6 +42,8 @@ export interface ConfigShape {
   ffmpegPath: string
   /** yt-dlp 路径（空=自动探测；只用于非 B 站链接） */
   ytdlpPath: string
+  /** 统一媒体根目录（空=工作区/dsh-media） */
+  mediaRoot: string
   /** 视频信息/字幕缓存有效期（分钟，0=不缓存） */
   cacheTtlMinutes: number
   /** 抖音下载分辨率上限（默认 720） */
@@ -102,6 +104,8 @@ export const Config = z.object({
     .description('超过这个时长不抽帧（分钟，0=不限）').volatile(),
   ffmpegPath: z.string().default('')
     .description('ffmpeg 路径（留空=自动探测 PATH/常见位置）').volatile(),
+  mediaRoot: z.string().default('')
+    .description('统一媒体根目录（留空=工作区/dsh-media；B站/抖音/X 都放这里）').volatile(),
   ytdlpPath: z.string().default('')
     .description('yt-dlp 路径（留空=自动探测；只用于非 B 站链接）').volatile(),
   searchCacheMinutes: z.natural().default(5)
@@ -153,6 +157,7 @@ export const DEFAULTS: ConfigShape = {
   storyboardFrames: 9,
   maxStoryboardMinutes: 30,
   ffmpegPath: '',
+  mediaRoot: '',
   ytdlpPath: '',
   searchCacheMinutes: 5,
   subtitleMaxChars: 6000,
@@ -189,7 +194,7 @@ export function readVolatile<T>(value: unknown): T | undefined {
 const STRING_KEYS = new Set<keyof ConfigShape>([
   'sessdata', 'cookieFile', 'ffmpegPath', 'ytdlpPath', 'amagiBaseUrl',
   'amagiDouyinCookies', 'amagiBilibiliCookies', 'douyinCookiesFile', 'toutiaoCookiesFile', 'douyinHealthProbeId',
-  'xVideoDir', 'xCookies', 'xCookiesFile',
+  'xVideoDir', 'xCookies', 'xCookiesFile', 'mediaRoot',
 ])
 const BOOLEAN_KEYS = new Set<keyof ConfigShape>(['allowWrite', 'autoWatchOwnComments', 'storyboard'])
 

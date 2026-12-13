@@ -41,6 +41,8 @@ export interface ConfigShape {
     ffmpegPath: string;
     /** yt-dlp 路径（空=自动探测；只用于非 B 站链接） */
     ytdlpPath: string;
+    /** 统一媒体根目录（空=工作区/dsh-media） */
+    mediaRoot: string;
     /** 视频信息/字幕缓存有效期（分钟，0=不缓存） */
     cacheTtlMinutes: number;
     /** 抖音下载分辨率上限（默认 720） */
@@ -85,6 +87,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     storyboardFrames: z<number, number, "volatile-defined">;
     maxStoryboardMinutes: z<number, number, "volatile-defined">;
     ffmpegPath: z<string, string, "volatile-defined">;
+    mediaRoot: z<string, string, "volatile-defined">;
     ytdlpPath: z<string, string, "volatile-defined">;
     searchCacheMinutes: z<number, number, "volatile-defined">;
     subtitleMaxChars: z<number, number, "volatile-defined">;
@@ -117,6 +120,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     storyboardFrames: z<number, number, "volatile-defined">;
     maxStoryboardMinutes: z<number, number, "volatile-defined">;
     ffmpegPath: z<string, string, "volatile-defined">;
+    mediaRoot: z<string, string, "volatile-defined">;
     ytdlpPath: z<string, string, "volatile-defined">;
     searchCacheMinutes: z<number, number, "volatile-defined">;
     subtitleMaxChars: z<number, number, "volatile-defined">;

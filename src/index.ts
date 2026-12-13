@@ -38,7 +38,7 @@ export { Config }
 export const name = 'dsh-bili'
 
 /** 只依赖工具注册表：本插件不碰会话/渠道，通道按需消费服务。 */
-export const inject = ['tools']
+export const inject = ['tools', 'workingDirectory']
 
 const LEVEL_RANK = { debug: 0, info: 1, warn: 2 } as const
 type Level = keyof typeof LEVEL_RANK
@@ -61,16 +61,17 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
     else console.log(line)
   }
 
-  // cookie 来源：文件优先（配置文件里的多行值可能被宿主截断）
+  // cookie/媒体统一根：显式配置 → 工作区/dsh-media
   const dshHome = process.env.DSH_HOME
+  const workingDirectory = (ctx as unknown as { workingDirectory?: { defaultDirectory?: unknown } }).workingDirectory
+  const workspaceRoot = typeof workingDirectory?.defaultDirectory === 'string' ? workingDirectory.defaultDirectory : process.cwd()
+  const mediaRoot = config.mediaRoot !== '' ? config.mediaRoot : join(workspaceRoot, 'dsh-media')
   const cookieFile = config.cookieFile !== ''
     ? config.cookieFile
-    : join(dshHome !== undefined && dshHome !== '' ? dshHome : join(homedir(), '.dsh'), 'dsh-bili', 'cookie.txt')
+    : join(mediaRoot, 'cookies', 'bili.txt')
   const configDir = dirname(cookieFile)
   const xCookiesFile = config.xCookiesFile !== '' ? config.xCookiesFile : join(configDir, 'x-cookies.txt')
-  const workingDirectory = (ctx as unknown as { get?: (name: string) => { defaultDirectory?: unknown } }).get?.('workingDirectory')
-  const workspaceRoot = typeof workingDirectory?.defaultDirectory === 'string' ? workingDirectory.defaultDirectory : process.cwd()
-  const xArchiveDir = config.xVideoDir !== '' ? config.xVideoDir : join(workspaceRoot, 'x-videos')
+  const xArchiveDir = config.xVideoDir !== '' ? config.xVideoDir : join(mediaRoot, 'x-videos')
   let lastXSync = ''
   const syncXCookie = (): void => {
     const text = rawField('xCookies').trim()
@@ -268,6 +269,7 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
     maxMinutes: config.maxStoryboardMinutes,
     ffmpegPath: config.ffmpegPath,
     ytdlpPath: config.ytdlpPath,
+    outputRoot: join(mediaRoot, 'bili', 'storyboards'),
     ...(config.amagiBaseUrl === '' ? {} : { amagiBaseUrl: config.amagiBaseUrl }),
     amagiBilibiliCookies: () => config.amagiBilibiliCookies,
     log,
@@ -356,12 +358,14 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
     cookieInfo: () => ({ source: cookieSource, length: cookieValue.length, normalized: client.cookieValue.length }),
     biliAnalyze: (input: string) => analyzeBili(input, client, {
       ffmpegPath: config.ffmpegPath,
+      rootDir: join(mediaRoot, 'bili', 'analysis'),
       ...(config.amagiBaseUrl === '' ? {} : { amagiBaseUrl: config.amagiBaseUrl }),
       ...(config.amagiBilibiliCookies === '' ? {} : { amagiBilibiliCookies: config.amagiBilibiliCookies }),
       ...(config.storyboard ? { storyboard } : {}),
       log,
     }),
     douyin: (input: string) => buildDouyinAnalysis(input, {
+      rootDir: join(mediaRoot, 'douyin'),
       maxHeight: config.douyinMaxHeight,
       maxDurationSec: Math.max(1, config.douyinMaxMinutes) * 60,
       ffmpegPath: config.ffmpegPath,

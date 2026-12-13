@@ -136,6 +136,15 @@
           hint: '配了 amagi 就不需要；只有你想在没有 amagi 时用 yt-dlp 才用到。',
         },
 
+        { section: '媒体存储' },
+        {
+          key: 'mediaRoot',
+          label: '统一媒体根目录',
+          kind: 'text',
+          placeholder: '留空 = 工作区/dsh-media',
+          hint: 'B 站分析、分镜、抖音、X 视频、cookies 都放这里。留空自动用工作区。',
+        },
+
         { section: 'X / Twitter 解析' },
         {
           key: 'xVideoDir',
