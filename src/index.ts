@@ -68,17 +68,32 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
     : join(dshHome !== undefined && dshHome !== '' ? dshHome : join(homedir(), '.dsh'), 'dsh-bili', 'cookie.txt')
   const configDir = dirname(cookieFile)
   const xCookiesFile = config.xCookiesFile !== '' ? config.xCookiesFile : join(configDir, 'x-cookies.txt')
-  const xCookieText = config.xCookies.trim()
-  const xCookieIsNetscape = xCookieText.startsWith('# Netscape') || xCookieText.includes('\t')
-  if (xCookieText !== '') {
+  let lastXSync = ''
+  const syncXCookie = (): void => {
+    const text = rawField('xCookies').trim()
+    if (text === '' || text === lastXSync) return
+    const isNetscape = text.startsWith('# Netscape') || text.includes('\t')
     try {
       mkdirSync(dirname(xCookiesFile), { recursive: true })
-      writeFileSync(xCookiesFile, xCookieIsNetscape ? xCookieText + '\n' : cookieHeaderToNetscape(xCookieText), 'utf8')
-      log('info', '已同步 X cookie 到 ' + xCookiesFile + (xCookieIsNetscape ? '' : '（已从 Cookie Header 转换）'))
+      writeFileSync(xCookiesFile, isNetscape ? text + '\n' : cookieHeaderToNetscape(text), 'utf8')
+      lastXSync = text
+      log('info', '已同步 X cookie 到 ' + xCookiesFile + (isNetscape ? '' : '（已从 Cookie Header 转换）'))
     } catch (error) {
       log('warn', '写 X cookie 文件失败: ' + (error instanceof Error ? error.message : String(error)))
     }
   }
+  syncXCookie()
+  const xCookieTimer = setInterval(syncXCookie, 30_000)
+  xCookieTimer.unref?.()
+  ctx.effect(() => {
+    const on = (ctx as unknown as {
+      on?: (name: string, listener: (ns: string) => void) => () => void
+    }).on
+    if (typeof on !== 'function') return () => undefined
+    return on.call(ctx, 'settings/document-updated', (ns: string) => {
+      if (ns === 'dsh-bili') syncXCookie()
+    })
+  })
   cookieOverrides.amagiDouyinCookies = createAmagiCookieResolver({
     key: 'amagiDouyinCookies',
     file: join(configDir, 'amagi-douyin.txt'),
