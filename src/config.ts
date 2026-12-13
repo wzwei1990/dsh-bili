@@ -58,6 +58,12 @@ export interface ConfigShape {
   douyinCookiesFile: string
   /** 头条 cookies.txt（yt-dlp 路径用，可选） */
   toutiaoCookiesFile: string
+  /** X 视频归档目录（空=工作区/x-videos） */
+  xVideoDir: string
+  /** X cookie 内容（Netscape cookies.txt 文本；保存时同步到 xCookiesFile） */
+  xCookies: string
+  /** X cookies.txt（受保护内容需要，可选） */
+  xCookiesFile: string
   /** B 站 cookie 健康检查间隔（分钟，0=关闭） */
   cookieHealthMinutes: number
   /** 抖音健康检查用的探针作品 id（留空=不检查） */
@@ -116,6 +122,12 @@ export const Config = z.object({
     .description('amagi B 站 cookie（可选；留空=复用 dsh-bili 自己的 B 站 cookie，随请求下发）').volatile(),
   douyinCookiesFile: z.string().default('')
     .description('抖音 cookies.txt 路径（仅 yt-dlp 路径需要；amagi 不需要）').volatile(),
+  xVideoDir: z.string().default('')
+    .description('X 视频归档目录（留空=工作区/x-videos）').volatile(),
+  xCookies: z.string().default('')
+    .description('X cookie 内容（Netscape cookies.txt 文本；保存时同步到文件）').volatile(),
+  xCookiesFile: z.string().default('')
+    .description('X cookies.txt 路径（留空=~/.dsh/dsh-bili/x-cookies.txt）').volatile(),
   toutiaoCookiesFile: z.string().default('')
     .description('头条 cookies.txt 路径（仅 yt-dlp 路径需要；不填走游客态）').volatile(),
   cookieHealthMinutes: z.natural().default(1440)
@@ -152,6 +164,9 @@ export const DEFAULTS: ConfigShape = {
   amagiBilibiliCookies: '',
   douyinCookiesFile: '',
   toutiaoCookiesFile: '',
+  xVideoDir: '',
+  xCookies: '',
+  xCookiesFile: '',
   cookieHealthMinutes: 1440,
   douyinHealthProbeId: '7619597883055565242',
   logLevel: 'info',

@@ -15,7 +15,8 @@
       "bili_danmaku",
       "bili_doctor",
       "bili_search",
-      "bili_up"
+      "bili_up",
+      "x_parse"
     ],
     "skills": []
   }

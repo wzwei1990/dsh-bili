@@ -12,6 +12,8 @@ export interface YtDlpOptions {
     timeoutMs?: number;
     /** Netscape cookies.txt 路径（抖音需要 fresh cookies） */
     cookiesFile?: string;
+    /** 额外请求头（如 Cookie: ...），不写入 cookies.txt */
+    headers?: Record<string, string>;
 }
 export interface YtDlpResult {
     filePath: string;

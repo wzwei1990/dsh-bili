@@ -57,6 +57,12 @@ export interface ConfigShape {
     douyinCookiesFile: string;
     /** 头条 cookies.txt（yt-dlp 路径用，可选） */
     toutiaoCookiesFile: string;
+    /** X 视频归档目录（空=工作区/x-videos） */
+    xVideoDir: string;
+    /** X cookie 内容（Netscape cookies.txt 文本；保存时同步到 xCookiesFile） */
+    xCookies: string;
+    /** X cookies.txt（受保护内容需要，可选） */
+    xCookiesFile: string;
     /** B 站 cookie 健康检查间隔（分钟，0=关闭） */
     cookieHealthMinutes: number;
     /** 抖音健康检查用的探针作品 id（留空=不检查） */
@@ -89,6 +95,9 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     amagiDouyinCookies: z<string, string, "volatile-defined">;
     amagiBilibiliCookies: z<string, string, "volatile-defined">;
     douyinCookiesFile: z<string, string, "volatile-defined">;
+    xVideoDir: z<string, string, "volatile-defined">;
+    xCookies: z<string, string, "volatile-defined">;
+    xCookiesFile: z<string, string, "volatile-defined">;
     toutiaoCookiesFile: z<string, string, "volatile-defined">;
     cookieHealthMinutes: z<number, number, "volatile-defined">;
     douyinHealthProbeId: z<string, string, "volatile-defined">;
@@ -118,6 +127,9 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     amagiDouyinCookies: z<string, string, "volatile-defined">;
     amagiBilibiliCookies: z<string, string, "volatile-defined">;
     douyinCookiesFile: z<string, string, "volatile-defined">;
+    xVideoDir: z<string, string, "volatile-defined">;
+    xCookies: z<string, string, "volatile-defined">;
+    xCookiesFile: z<string, string, "volatile-defined">;
     toutiaoCookiesFile: z<string, string, "volatile-defined">;
     cookieHealthMinutes: z<number, number, "volatile-defined">;
     douyinHealthProbeId: z<string, string, "volatile-defined">;

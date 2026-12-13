@@ -33,6 +33,8 @@ export interface ToolDeps {
   cookieInfo?: () => { source: string; length: number; normalized: number }
   /** 抖音解析（A 档：yt-dlp + ffmpeg） */
   douyin?: (input: string) => Promise<DouyinAnalysis>
+  /** X 视频解析/归档 */
+  x?: (input: string) => Promise<import('./xlink.js').XAnalysis>
   toutiao?: (input: string) => Promise<ToutiaoAnalysis>
   /** B 站分析（音频 + 分镜，A 档对齐） */
   biliAnalyze?: (input: string) => Promise<BiliAnalysis>
@@ -186,6 +188,37 @@ export function registerTools(ctx: Context, client: BiliClient, deps: ToolDeps):
       }
     },
   }))
+
+  if (deps.x !== undefined) {
+    ctx.tools.register(defineTool({
+      name: 'x_parse',
+      description: '解析 X/Twitter 视频链接：yt-dlp 取元数据并下载到归档目录（默认工作区/x-videos），返回标题/作者/时长/分辨率/文件路径。需要 yt-dlp 和可访问 X 的网络。',
+      parameters: {
+        url: { type: 'string', required: true, description: 'x.com / twitter.com 的 status 链接' },
+      },
+      output: textOutput(),
+      isConcurrencySafe: () => false,
+      execute: async args => {
+        const input = args as { url: string }
+        try {
+          const result = await deps.x?.(input.url)
+          if (result === undefined) return 'X 解析不可用：插件未启用该能力'
+          return [
+            '【X 视频】' + result.title,
+            '作者：' + (result.uploader ?? '未知') + ' · ID：' + result.id,
+            '时长：' + (result.durationSec === undefined ? '未知' : durationText(result.durationSec)),
+            '分辨率：' + (result.width === undefined || result.height === undefined ? '未知' : String(result.width) + '×' + String(result.height)),
+            '文件：' + result.videoPath,
+            '下一步：需要画面就 bili_storyboard(本地文件)；需要台词就 tts_transcribe 抽出的音轨。',
+          ].join('\n')
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          deps.log('warn', 'X 解析失败: ' + message)
+          return 'X 解析失败：' + message
+        }
+      },
+    }))
+  }
 
   ctx.tools.register(defineTool({
     name: 'bili_storyboard',

@@ -23,6 +23,8 @@ export interface YtDlpOptions {
   timeoutMs?: number
   /** Netscape cookies.txt 路径（抖音需要 fresh cookies） */
   cookiesFile?: string
+  /** 额外请求头（如 Cookie: ...），不写入 cookies.txt */
+  headers?: Record<string, string>
 }
 
 export interface YtDlpResult {
@@ -90,6 +92,9 @@ export async function downloadWithYtDlp(url: string, options: YtDlpOptions): Pro
   }
   if (options.cookiesFile !== undefined && options.cookiesFile !== '') {
     args.unshift('--cookies', options.cookiesFile)
+  }
+  for (const [name, value] of Object.entries(options.headers ?? {})) {
+    args.unshift('--add-headers', name + ': ' + value)
   }
   await runBinary(bin, ytdlpArgs(bin, args), timeoutMs)
   const files = (await readdir(options.dir)).filter(name => /^src\./.test(name))

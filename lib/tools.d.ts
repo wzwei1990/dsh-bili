@@ -32,6 +32,8 @@ export interface ToolDeps {
     };
     /** 抖音解析（A 档：yt-dlp + ffmpeg） */
     douyin?: (input: string) => Promise<DouyinAnalysis>;
+    /** X 视频解析/归档 */
+    x?: (input: string) => Promise<import('./xlink.js').XAnalysis>;
     toutiao?: (input: string) => Promise<ToutiaoAnalysis>;
     /** B 站分析（音频 + 分镜，A 档对齐） */
     biliAnalyze?: (input: string) => Promise<BiliAnalysis>;

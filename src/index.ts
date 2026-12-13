@@ -26,6 +26,7 @@ import { registerTools } from './tools.js'
 import { analyzeBili } from './analysis.js'
 import { buildDouyinAnalysis, probeDouyinQuick } from './douyin.js'
 import { buildToutiaoAnalysis, probeToutiao } from './toutiao.js'
+import { analyzeX, cookieHeaderToNetscape } from './xlink.js'
 import { fetchDouyinWork } from './amagi.js'
 import { MIN_REAL_COOKIE_LENGTH, readCookieFromProfiles } from './profilecookie.js'
 import { createAmagiCookieResolver, preferConfigured } from './amagicookie.js'
@@ -66,6 +67,18 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
     ? config.cookieFile
     : join(dshHome !== undefined && dshHome !== '' ? dshHome : join(homedir(), '.dsh'), 'dsh-bili', 'cookie.txt')
   const configDir = dirname(cookieFile)
+  const xCookiesFile = config.xCookiesFile !== '' ? config.xCookiesFile : join(configDir, 'x-cookies.txt')
+  const xCookieText = config.xCookies.trim()
+  const xCookieIsNetscape = xCookieText.startsWith('# Netscape') || xCookieText.includes('\t')
+  if (xCookieText !== '') {
+    try {
+      mkdirSync(dirname(xCookiesFile), { recursive: true })
+      writeFileSync(xCookiesFile, xCookieIsNetscape ? xCookieText + '\n' : cookieHeaderToNetscape(xCookieText), 'utf8')
+      log('info', '已同步 X cookie 到 ' + xCookiesFile + (xCookieIsNetscape ? '' : '（已从 Cookie Header 转换）'))
+    } catch (error) {
+      log('warn', '写 X cookie 文件失败: ' + (error instanceof Error ? error.message : String(error)))
+    }
+  }
   cookieOverrides.amagiDouyinCookies = createAmagiCookieResolver({
     key: 'amagiDouyinCookies',
     file: join(configDir, 'amagi-douyin.txt'),
@@ -339,6 +352,12 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
       ...(config.amagiDouyinCookies === '' ? {} : { amagiDouyinCookies: config.amagiDouyinCookies }),
       ...(config.douyinCookiesFile === '' ? {} : { cookiesFile: config.douyinCookiesFile }),
       ...(config.storyboard ? { storyboard } : {}),
+      log,
+    }),
+    x: (input: string) => analyzeX(input, {
+      ytdlpPath: config.ytdlpPath,
+      ...(config.xVideoDir === '' ? {} : { dir: config.xVideoDir }),
+      ...(existsSync(xCookiesFile) ? { cookiesFile: xCookiesFile } : {}),
       log,
     }),
     toutiao: (input: string) => buildToutiaoAnalysis(input, {

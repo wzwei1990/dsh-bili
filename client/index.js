@@ -136,6 +136,29 @@
           hint: '配了 amagi 就不需要；只有你想在没有 amagi 时用 yt-dlp 才用到。',
         },
 
+        { section: 'X / Twitter 解析' },
+        {
+          key: 'xVideoDir',
+          label: 'X 视频归档目录',
+          kind: 'text',
+          placeholder: '留空 = 工作区/x-videos',
+          hint: '所有 X 下载的视频统一存这里。',
+        },
+        {
+          key: 'xCookies',
+          label: 'X cookie（Cookie Header 或 Netscape cookies.txt）',
+          kind: 'textarea',
+          placeholder: 'auth_token=...; ct0=... 或 # Netscape HTTP Cookie File 开头',
+          hint: '两种都支持：直接粘贴 DevTools 的 Cookie Header，或扩展导出的 Netscape cookies.txt。',
+        },
+        {
+          key: 'xCookiesFile',
+          label: 'X cookies.txt 路径',
+          kind: 'text',
+          placeholder: '留空 = ~/.dsh/dsh-bili/x-cookies.txt',
+          hint: '公开推文不需要；受保护/敏感内容需要登录态 cookies（Netscape 格式）。',
+        },
+
         { section: '头条解析参数' },
         {
           key: 'toutiaoCookiesFile',
