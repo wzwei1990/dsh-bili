@@ -368,7 +368,7 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
     cookieInfo: () => ({ source: cookieSource, length: cookieValue.length, normalized: client.cookieValue.length }),
     biliAnalyze: (input: string) => analyzeBili(input, client, {
       ffmpegPath: config.ffmpegPath,
-      rootDir: join(biliRoot, 'analysis'),
+      rootDir: biliRoot,
       ...(config.amagiBaseUrl === '' ? {} : { amagiBaseUrl: config.amagiBaseUrl }),
       ...(config.amagiBilibiliCookies === '' ? {} : { amagiBilibiliCookies: config.amagiBilibiliCookies }),
       ...(config.storyboard ? { storyboard } : {}),

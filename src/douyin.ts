@@ -332,6 +332,17 @@ export async function buildDouyinAnalysis(input: string, options: DouyinOptions 
     }
   }
 
+  if (storyboard !== undefined) {
+    try {
+      const target = join(dirname(storyboard.imagePath), stem + '.png')
+      if (target !== storyboard.imagePath) {
+        await rename(storyboard.imagePath, target)
+        storyboard = { ...storyboard, imagePath: target }
+      }
+    } catch {
+      // 保留原图
+    }
+  }
   return {
     meta,
     videoPath,
