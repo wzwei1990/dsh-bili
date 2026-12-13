@@ -139,10 +139,10 @@
         { section: '媒体存储' },
         {
           key: 'mediaRoot',
-          label: '统一媒体根目录',
+          label: '媒体根目录（默认 ~/.dsh/dsh-bili）',
           kind: 'text',
-          placeholder: '留空 = 工作区/dsh-media',
-          hint: 'B 站分析、分镜、抖音、X 视频、cookies 都放这里。留空自动用工作区。',
+          placeholder: '留空 = ~/.dsh/dsh-bili',
+          hint: '平台分组：bili/、douyin/、x/、amagi/。默认 ~/.dsh/dsh-bili；想放工作区就填工作区路径。',
         },
 
         { section: 'X / Twitter 解析' },
