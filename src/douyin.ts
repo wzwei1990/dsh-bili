@@ -9,13 +9,14 @@
  *
  * 不做 a_bogus 签名逆向；需要 cookies 时由 yt-dlp 自己处理（后续可用 ytdlpPath 包装脚本补 --cookies）。
  */
-import { mkdir } from 'node:fs/promises'
+import { copyFile, mkdir, rename } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { resolveStoryboardDeps, runBinary } from './deps.js'
 import type { StoryboardService, StoryboardOutcome } from './services.js'
 import { downloadWithYtDlp, resolveYtDlp, ytdlpArgs } from './ytdlp.js'
+import { mediaStem } from './naming.js'
 import { downloadDouyinPlayUrl, fetchDouyinWork } from './amagi.js'
 
 /** 抖音合法主域（防止把任意 URL 交给下载器/请求器） */
@@ -277,6 +278,7 @@ export async function buildDouyinAnalysis(input: string, options: DouyinOptions 
         webpageUrl: amagi.webpageUrl,
       }
   const id = meta.id ?? pickAwemeId(url) ?? String(Date.now())
+  const stem = mediaStem(id, meta.title)
   const videosDir = join(root, 'videos')
   const audioDir = join(root, 'audio')
   await mkdir(videosDir, { recursive: true })
@@ -286,7 +288,7 @@ export async function buildDouyinAnalysis(input: string, options: DouyinOptions 
   let videoPath: string
   if (amagi?.playUrl !== undefined) {
     log('info', '抖音解析：下载 amagi 直链')
-    videoPath = join(videosDir, id + '.mp4')
+    videoPath = join(videosDir, stem + '.mp4')
     await downloadDouyinPlayUrl(amagi.playUrl, videoPath)
   } else {
     const bin = await ytdlpBin(options)
@@ -299,7 +301,7 @@ export async function buildDouyinAnalysis(input: string, options: DouyinOptions 
       ...(options.cookiesFile === undefined ? {} : { cookiesFile: options.cookiesFile }),
       timeoutMs: 300_000,
     })
-    const target = join(videosDir, id + '.mp4')
+    const target = join(videosDir, stem + '.mp4')
     if (downloaded.filePath !== target) {
       const { copyFile, rm } = await import('node:fs/promises')
       await copyFile(downloaded.filePath, target)
@@ -313,7 +315,7 @@ export async function buildDouyinAnalysis(input: string, options: DouyinOptions 
   try {
     const deps = await resolveStoryboardDeps({ ffmpegPath: options.ffmpegPath ?? '' })
     if (deps.ffmpeg === undefined) throw new Error('没有找到 ffmpeg')
-    const wav = join(audioDir, id + '.wav')
+    const wav = join(audioDir, stem + '.wav')
     await extractAudio(deps.ffmpeg.path, videoPath, wav)
     audioPath = wav
   } catch (error) {

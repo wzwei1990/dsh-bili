@@ -8,11 +8,12 @@
  *
  * B 站不需要下载整片：音频直接用 playurl 的 DASH 音频流，分镜也走直连流。
  */
-import { mkdir } from 'node:fs/promises'
+import { copyFile, mkdir, rename } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import type { BiliClient, VideoInfo } from './bili.js'
+import { mediaStem } from './naming.js'
 import { resolveStoryboardDeps, runBinary } from './deps.js'
 import { fetchBiliPlayUrls } from './amagi.js'
 import { rankBiliCandidates } from './cdn.js'
@@ -80,6 +81,7 @@ export async function analyzeBili(
   const stream = await client.streamUrl(input)
   const info = stream.info
   const root = options.rootDir ?? defaultRoot()
+  const stem = mediaStem(info.bvid, info.title)
   const audioDir = join(root, 'audio')
   const videosDir = join(root, 'videos')
   await mkdir(audioDir, { recursive: true })
@@ -94,7 +96,7 @@ export async function analyzeBili(
     if (deps.ffmpeg === undefined) {
       log('warn', 'B 站分析：没有找到 ffmpeg，跳过音频')
     } else {
-      const wav = join(audioDir, info.bvid + '.wav')
+      const wav = join(audioDir, stem + '.wav')
       for (const candidate of audioCandidates.slice(0, 4)) {
         try {
           log('info', 'B 站分析：抽音频 ' + info.bvid)
@@ -152,7 +154,7 @@ export async function analyzeBili(
     try {
       const deps = await resolveStoryboardDeps({ ffmpegPath: options.ffmpegPath ?? '' })
       if (deps.ffmpeg !== undefined) {
-        const wav = join(audioDir, info.bvid + '.wav')
+        const wav = join(audioDir, stem + '.wav')
         await extractBiliAudio(deps.ffmpeg.path, amagiUrls[0]!, stream.headers, wav)
         audioPath = wav
       }
@@ -163,7 +165,7 @@ export async function analyzeBili(
   if (amagiUrls !== undefined && storyboard === undefined && options.storyboard !== undefined) {
     try {
       // amagi 给的是完整 mp4：先下载到本地再抽帧（直接对 URL seek 会被 CDN 拒绝）
-      const local = join(videosDir, info.bvid + '.mp4')
+      const local = join(videosDir, stem + '.mp4')
       const response = await fetch(amagiUrls[0]!, {
         headers: stream.headers,
         signal: AbortSignal.timeout(180_000),
@@ -179,6 +181,17 @@ export async function analyzeBili(
     }
   }
 
+  if (storyboard !== undefined) {
+    try {
+      const target = join(dirname(storyboard.imagePath), stem + '.png')
+      if (target !== storyboard.imagePath) {
+        await rename(storyboard.imagePath, target)
+        storyboard = { ...storyboard, imagePath: target }
+      }
+    } catch {
+      // 重命名失败保留原图
+    }
+  }
   return {
     platform: 'bili',
     info,

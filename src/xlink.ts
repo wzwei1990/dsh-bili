@@ -1,10 +1,11 @@
 /** X / Twitter 视频解析：yt-dlp 取元数据 + 下载到固定归档目录。 */
-import { copyFile, mkdir } from 'node:fs/promises'
+import { copyFile, mkdir, rename } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { join } from 'node:path'
 
 import { runBinary } from './deps.js'
 import type { StoryboardOutcome, StoryboardService } from './services.js'
+import { mediaStem } from './naming.js'
 import { downloadWithYtDlp, resolveYtDlp, ytdlpArgs } from './ytdlp.js'
 
 export interface XAnalysis {
@@ -101,7 +102,8 @@ export async function analyzeX(input: string, options: XOptions = {}): Promise<X
       ...(options.cookieHeader === undefined || options.cookieHeader.trim() === '' ? {} : { headers: { Cookie: options.cookieHeader.trim() } }),
     })
     const uploader = typeof meta.uploader_id === 'string' ? meta.uploader_id : (typeof meta.uploader === 'string' ? meta.uploader : 'x')
-    const target = join(dir, safeName(uploader) + '-' + id + '.mp4')
+    const stem = mediaStem(id, typeof meta.title === 'string' ? meta.title : uploader)
+    const target = join(dir, stem + '.mp4')
     await copyFile(downloaded.filePath, target)
     log('info', 'X 视频已归档: ' + target)
     let audioPath: string | undefined
@@ -109,7 +111,7 @@ export async function analyzeX(input: string, options: XOptions = {}): Promise<X
     if (options.ffmpegPath !== undefined || true) {
       try {
         await mkdir(audioDir, { recursive: true })
-        const wav = join(audioDir, id + '.wav')
+        const wav = join(audioDir, stem + '.wav')
         const ffmpeg = options.ffmpegPath !== undefined && options.ffmpegPath !== '' ? options.ffmpegPath : 'ffmpeg'
         await runBinary(ffmpeg, ['-y', '-loglevel', 'error', '-i', target, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav], 120_000)
         audioPath = wav
@@ -122,6 +124,11 @@ export async function analyzeX(input: string, options: XOptions = {}): Promise<X
     if (options.storyboard !== undefined) {
       try {
         storyboard = await options.storyboard.buildFromLocalFile(target)
+        const image = join(dirname(storyboard.imagePath), stem + '.png')
+        if (image !== storyboard.imagePath) {
+          await rename(storyboard.imagePath, image)
+          storyboard = { ...storyboard, imagePath: image }
+        }
       } catch (error) {
         storyboardError = error instanceof Error ? error.message : String(error)
       }
