@@ -68,6 +68,9 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
     : join(dshHome !== undefined && dshHome !== '' ? dshHome : join(homedir(), '.dsh'), 'dsh-bili', 'cookie.txt')
   const configDir = dirname(cookieFile)
   const xCookiesFile = config.xCookiesFile !== '' ? config.xCookiesFile : join(configDir, 'x-cookies.txt')
+  const workingDirectory = (ctx as unknown as { get?: (name: string) => { defaultDirectory?: unknown } }).get?.('workingDirectory')
+  const workspaceRoot = typeof workingDirectory?.defaultDirectory === 'string' ? workingDirectory.defaultDirectory : process.cwd()
+  const xArchiveDir = config.xVideoDir !== '' ? config.xVideoDir : join(workspaceRoot, 'x-videos')
   let lastXSync = ''
   const syncXCookie = (): void => {
     const text = rawField('xCookies').trim()
@@ -371,7 +374,7 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
     }),
     x: (input: string) => analyzeX(input, {
       ytdlpPath: config.ytdlpPath,
-      ...(config.xVideoDir === '' ? {} : { dir: config.xVideoDir }),
+      dir: xArchiveDir,
       ...(existsSync(xCookiesFile) ? { cookiesFile: xCookiesFile } : {}),
       log,
     }),
