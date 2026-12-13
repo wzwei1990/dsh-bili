@@ -27,6 +27,7 @@ import { analyzeBili } from './analysis.js'
 import { buildDouyinAnalysis, probeDouyinQuick } from './douyin.js'
 import { buildToutiaoAnalysis, probeToutiao } from './toutiao.js'
 import { analyzeX, cookieHeaderToNetscape } from './xlink.js'
+import { cleanupMedia } from './media-cleanup.js'
 import { fetchDouyinWork } from './amagi.js'
 import { MIN_REAL_COOKIE_LENGTH, readCookieFromProfiles } from './profilecookie.js'
 import { createAmagiCookieResolver, preferConfigured } from './amagicookie.js'
@@ -73,6 +74,11 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
     : join(biliRoot, 'cookie.txt')
   const xCookiesFile = config.xCookiesFile !== '' ? config.xCookiesFile : join(xRoot, 'cookie.txt')
   const xArchiveDir = config.xVideoDir !== '' ? config.xVideoDir : join(xRoot, 'videos')
+  const runMediaCleanup = (): void => { void cleanupMedia(mediaRoot, config.mediaKeepDays, (level, message) => log(level, message)) }
+  runMediaCleanup()
+  const mediaCleanupTimer = setInterval(runMediaCleanup, 6 * 60 * 60_000)
+  mediaCleanupTimer.unref?.()
+  ctx.effect(() => () => clearInterval(mediaCleanupTimer))
   let lastXSync = ''
   const syncXCookie = (): void => {
     const text = rawField('xCookies').trim()

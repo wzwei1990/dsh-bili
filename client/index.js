@@ -147,6 +147,12 @@
 
         { section: 'X / Twitter 解析' },
         {
+          key: 'mediaKeepDays',
+          label: '媒体保留天数（0=永久）',
+          kind: 'number',
+          hint: '原始视频、音频、分镜超过这个天数自动清理；默认 7 天。临时帧仍然立即删。',
+        },
+        {
           key: 'xVideoDir',
           label: 'X 视频归档目录',
           kind: 'text',

@@ -44,6 +44,8 @@ export interface ConfigShape {
   ytdlpPath: string
   /** 统一媒体根目录（空=工作区/dsh-media） */
   mediaRoot: string
+  /** 媒体保留天数（0=永久；默认 7） */
+  mediaKeepDays: number
   /** 视频信息/字幕缓存有效期（分钟，0=不缓存） */
   cacheTtlMinutes: number
   /** 抖音下载分辨率上限（默认 720） */
@@ -104,6 +106,8 @@ export const Config = z.object({
     .description('超过这个时长不抽帧（分钟，0=不限）').volatile(),
   ffmpegPath: z.string().default('')
     .description('ffmpeg 路径（留空=自动探测 PATH/常见位置）').volatile(),
+  mediaKeepDays: z.natural().default(7)
+    .description('媒体保留天数（原始视频/音频/分镜；0=永久）').volatile(),
   mediaRoot: z.string().default('')
     .description('统一媒体根目录（留空=工作区/dsh-media；B站/抖音/X 都放这里）').volatile(),
   ytdlpPath: z.string().default('')
@@ -157,6 +161,7 @@ export const DEFAULTS: ConfigShape = {
   storyboardFrames: 9,
   maxStoryboardMinutes: 30,
   ffmpegPath: '',
+  mediaKeepDays: 7,
   mediaRoot: '',
   ytdlpPath: '',
   searchCacheMinutes: 5,
