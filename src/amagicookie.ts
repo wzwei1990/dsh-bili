@@ -9,9 +9,9 @@
  * 为什么需要：设置页的长 cookie 会被 YAML 折成几十行，宿主传给插件时只剩第一行。
  * profile 是完整真相源；文件是缓存与手动入口。
  */
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { extractScalarFromYaml } from './profilecookie.js'
 
@@ -118,6 +118,7 @@ export function createAmagiCookieResolver(options: AmagiCookieResolverOptions): 
         if (best !== value) {
           value = best
           try {
+            mkdirSync(dirname(options.file), { recursive: true })
             writeFileSync(options.file, best + '\n', 'utf8')
             lastFileMtime = mtimeOf(options.file)
           } catch (error) {
@@ -139,6 +140,7 @@ export function createAmagiCookieResolver(options: AmagiCookieResolverOptions): 
       const onDisk = existsSync(options.file) ? readText(options.file).trim() : ''
       if (onDisk !== value) {
         try {
+          mkdirSync(dirname(options.file), { recursive: true })
           writeFileSync(options.file, value + '\n', 'utf8')
           lastFileMtime = mtimeOf(options.file)
           log('info', 'amagi cookie 已写入 ' + options.file + '（长度 ' + String(value.length) + '）')
