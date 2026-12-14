@@ -18,6 +18,8 @@ export interface BiliAnalysisOptions {
     amagiBilibiliCookies?: string;
     /** 分镜服务（不传就不生成分镜图） */
     storyboard?: StoryboardService;
+    /** 是否允许 videoshot 作为最后兜底（默认 true） */
+    videoshot?: boolean;
     log?: (level: 'debug' | 'info' | 'warn', message: string) => void;
 }
 /**

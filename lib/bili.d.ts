@@ -1,4 +1,5 @@
 import { type DanmakuSummary } from './danmaku.js';
+import type { VideoshotData } from './videoshot.js';
 /**
  * cookie 规整：用户可能①只填 SESSDATA 的值，也可能②直接粘贴整段 cookie（含 DedeUserID 等，常带换行）。
  * 统一行为：去掉换行/多余空格、补齐分隔符；只填值的情况补上 `SESSDATA=` 前缀。
@@ -155,6 +156,8 @@ export declare class BiliClient {
     /** 规整后的 cookie 字符串（已压平换行），供搜索等模块复用。 */
     get cookieValue(): string;
     /** 供搜索模块复用的 WBI 密钥（同一套游客 cookie 与缓存）。 */
+    /** B 站官方 videoshot 精灵图（分镜兜底；不下载原视频）。 */
+    videoshot(bvid: string, cid: number): Promise<VideoshotData | undefined>;
     wbiKeys(): Promise<{
         imgKey: string;
         subKey: string;

@@ -12,6 +12,7 @@ import { followRedirect, getJson, HttpError, type HttpOptions } from './http.js'
 import { mergeSetCookie } from './cookie.js'
 import { fetchDanmakuXml, parseDanmakuXml, summarizeDanmaku, type DanmakuSummary } from './danmaku.js'
 import { signQuery } from './wbi.js'
+import type { VideoshotData } from './videoshot.js'
 
 /**
  * cookie 规整：用户可能①只填 SESSDATA 的值，也可能②直接粘贴整段 cookie（含 DedeUserID 等，常带换行）。
@@ -327,7 +328,15 @@ export class BiliClient {
     const qn = Math.max(16, Math.min(112, Math.round(options.quality ?? 64)))
     // 先补游客 buvid3：B 站对"没有 buvid3 的裸请求"很容易回 412
     await this.ensureVisitorCookie()
-    const query: Record<string, string | number> = { bvid: info.bvid, cid: info.cid, qn, fnval: 16, fourk: 1 }
+    // 2026-06 起 B 站 wbi/playurl 对缺少 dm_img_* 的请求返回 412；按 BiliNote 的注入方式补齐
+    const riskParams: Record<string, string | number> = {
+      web_location: 1550101,
+      dm_img_list: '[]',
+      dm_img_str: 'V2ViR0wgMS4wIChPcGVuR0wgRVMgMi4wIENocm9taXVtKQ',
+      dm_cover_img_str: 'QU5HTEUgKEludGVsLCBJbnRlbChSKSBVSEQgR3JhcGhpY3MgNjMwICgweDAwMDAzRTlCKSBEaXJlY3QzRDExIHZzXzVfMCBwc181XzApLCBvciBzaW1pbGFy',
+      dm_img_inter: '{"ds":[],"wh":[6093,6631,31],"of":[430,760,380]}',
+    }
+    const query: Record<string, string | number> = { bvid: info.bvid, cid: info.cid, qn, fnval: 16, fourk: 1, ...riskParams }
     const params = new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)] as [string, string])).toString()
     type PlayData = {
       dash?: {
@@ -431,6 +440,14 @@ export class BiliClient {
   }
 
   /** 供搜索模块复用的 WBI 密钥（同一套游客 cookie 与缓存）。 */
+  /** B 站官方 videoshot 精灵图（分镜兜底；不下载原视频）。 */
+  async videoshot(bvid: string, cid: number): Promise<VideoshotData | undefined> {
+    const url = API + '/x/player/videoshot?bvid=' + encodeURIComponent(bvid) + '&cid=' + String(cid) + '&index=1'
+    const json = await getJson<BiliResponse<VideoshotData>>(url, this.httpOptions())
+    if (json.code !== 0) return undefined
+    return json.data
+  }
+
   async wbiKeys(): Promise<{ imgKey: string; subKey: string } | undefined> {
     return this.ensureWbiKeys()
   }

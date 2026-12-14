@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path'
 
 import type { BiliClient, VideoInfo } from './bili.js'
 import { mediaStem } from './naming.js'
+import { buildBiliVideoshot } from './videoshot.js'
 import { resolveStoryboardDeps, runBinary } from './deps.js'
 import { fetchBiliPlayUrls } from './amagi.js'
 import { rankBiliCandidates } from './cdn.js'
@@ -38,6 +39,8 @@ export interface BiliAnalysisOptions {
   amagiBilibiliCookies?: string
   /** 分镜服务（不传就不生成分镜图） */
   storyboard?: StoryboardService
+  /** 是否允许 videoshot 作为最后兜底（默认 true） */
+  videoshot?: boolean
   log?: (level: 'debug' | 'info' | 'warn', message: string) => void
 }
 
@@ -181,6 +184,26 @@ export async function analyzeBili(
     }
   }
 
+  if (storyboard === undefined && options.videoshot !== false) {
+    try {
+      const deps = await resolveStoryboardDeps({ ffmpegPath: options.ffmpegPath ?? '' })
+      const data = await client.videoshot(info.bvid, info.cid)
+      if (deps.ffmpeg !== undefined && data !== undefined) {
+        storyboard = await buildBiliVideoshot({
+          bvid: info.bvid,
+          title: info.title,
+          durationSec: info.durationSec,
+          data,
+          outDir: join(root, 'storyboards'),
+          ffmpeg: deps.ffmpeg.path,
+          log,
+        })
+        storyboardError = undefined
+      }
+    } catch (error) {
+      log('warn', 'B 站 videoshot 兜底失败: ' + (error instanceof Error ? error.message : String(error)))
+    }
+  }
   if (storyboard !== undefined) {
     try {
       const target = join(dirname(storyboard.imagePath), stem + '.png')
