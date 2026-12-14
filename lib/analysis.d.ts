@@ -3,6 +3,7 @@ import type { StoryboardService, StoryboardOutcome } from './services.js';
 export interface BiliAnalysis {
     platform: 'bili';
     info: VideoInfo;
+    videoPath?: string;
     audioPath?: string;
     storyboard?: StoryboardOutcome;
     /** 分镜失败原因（给工具输出用，避免静默） */
@@ -18,6 +19,10 @@ export interface BiliAnalysisOptions {
     amagiBilibiliCookies?: string;
     /** 分镜服务（不传就不生成分镜图） */
     storyboard?: StoryboardService;
+    /** yt-dlp 路径（B 站原视频主链路；空=自动探测） */
+    ytdlpPath?: string;
+    /** 是否启用 yt-dlp 主链路（默认 true；失败自动回退 playurl/amagi） */
+    useYtDlp?: boolean;
     /** 是否允许 videoshot 作为最后兜底（默认 true） */
     videoshot?: boolean;
     log?: (level: 'debug' | 'info' | 'warn', message: string) => void;

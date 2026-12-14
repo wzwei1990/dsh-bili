@@ -284,6 +284,7 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
   const storyboard = makeStoryboard(join(biliRoot, 'storyboards'))
   const douyinStoryboard = makeStoryboard(join(mediaRoot, 'douyin', 'storyboards'))
   const xStoryboard = makeStoryboard(join(xRoot, 'storyboards'))
+  const toutiaoStoryboard = makeStoryboard(join(mediaRoot, 'toutiao', 'storyboards'))
 
   // 搜索缓存（内存）：同一关键词/UP 短时间内不重复打接口
   const searchCache = new Map<string, { value: unknown; at: number }>()
@@ -368,6 +369,7 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
     cookieInfo: () => ({ source: cookieSource, length: cookieValue.length, normalized: client.cookieValue.length }),
     biliAnalyze: (input: string) => analyzeBili(input, client, {
       ffmpegPath: config.ffmpegPath,
+      ytdlpPath: config.ytdlpPath,
       rootDir: biliRoot,
       ...(config.amagiBaseUrl === '' ? {} : { amagiBaseUrl: config.amagiBaseUrl }),
       ...(config.amagiBilibiliCookies === '' ? {} : { amagiBilibiliCookies: config.amagiBilibiliCookies }),
@@ -397,10 +399,11 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
     }),
     toutiao: (input: string) => buildToutiaoAnalysis(input, {
       maxHeight: 1080,
+      rootDir: join(mediaRoot, 'toutiao'),
       ffmpegPath: config.ffmpegPath,
       ytdlpPath: config.ytdlpPath,
       ...(config.toutiaoCookiesFile === '' ? {} : { cookiesFile: config.toutiaoCookiesFile }),
-      ...(config.storyboard ? { storyboard } : {}),
+      ...(config.storyboard ? { storyboard: toutiaoStoryboard } : {}),
       log,
     }),
     log,
@@ -418,10 +421,11 @@ export function apply(ctx: Context, rawConfig: ConfigShape): void {
       /** 头条完整分析（视频/音频/分镜；给 napcat 用） */
       toutiaoAnalyze: (input: string) => buildToutiaoAnalysis(input, {
         maxHeight: 1080,
+        rootDir: join(mediaRoot, 'toutiao'),
         ffmpegPath: config.ffmpegPath,
         ytdlpPath: config.ytdlpPath,
         ...(config.toutiaoCookiesFile === '' ? {} : { cookiesFile: config.toutiaoCookiesFile }),
-        ...(config.storyboard ? { storyboard } : {}),
+        ...(config.storyboard ? { storyboard: toutiaoStoryboard } : {}),
         log,
       }),
       /** 头条元数据（不下载） */

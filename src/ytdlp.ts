@@ -15,6 +15,8 @@ export interface YtDlpOptions {
   bin?: string
   /** 最高分辨率（默认 720） */
   maxHeight?: number
+  /** 显式 yt-dlp -f（例如 B 站要求 720~1080P） */
+  format?: string
   /** 最大时长秒数（超过直接拒绝，防止拉长片） */
   maxDurationSec?: number
   /** 下载目录 */
@@ -82,7 +84,7 @@ export async function downloadWithYtDlp(url: string, options: YtDlpOptions): Pro
     '--no-playlist',
     '--no-warnings',
     '--no-progress',
-    '-f', 'bv*[height<=' + String(maxHeight) + ']+ba/b[height<=' + String(maxHeight) + ']/b',
+    '-f', options.format ?? ('bv*[height<=' + String(maxHeight) + ']+ba/b[height<=' + String(maxHeight) + ']/b'),
     '--merge-output-format', 'mp4',
     '-o', join(options.dir, 'src.%(ext)s'),
     url,

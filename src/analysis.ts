@@ -8,8 +8,8 @@
  *
  * B 站不需要下载整片：音频直接用 playurl 的 DASH 音频流，分镜也走直连流。
  */
-import { copyFile, mkdir, rename } from 'node:fs/promises'
-import { homedir } from 'node:os'
+import { copyFile, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import type { BiliClient, VideoInfo } from './bili.js'
@@ -18,11 +18,14 @@ import { buildBiliVideoshot } from './videoshot.js'
 import { resolveStoryboardDeps, runBinary } from './deps.js'
 import { fetchBiliPlayUrls } from './amagi.js'
 import { rankBiliCandidates } from './cdn.js'
+import { cookieHeaderToNetscape } from './xlink.js'
+import { downloadWithYtDlp, resolveYtDlp } from './ytdlp.js'
 import type { StoryboardService, StoryboardOutcome } from './services.js'
 
 export interface BiliAnalysis {
   platform: 'bili'
   info: VideoInfo
+  videoPath?: string
   audioPath?: string
   storyboard?: StoryboardOutcome
   /** 分镜失败原因（给工具输出用，避免静默） */
@@ -39,6 +42,10 @@ export interface BiliAnalysisOptions {
   amagiBilibiliCookies?: string
   /** 分镜服务（不传就不生成分镜图） */
   storyboard?: StoryboardService
+  /** yt-dlp 路径（B 站原视频主链路；空=自动探测） */
+  ytdlpPath?: string
+  /** 是否启用 yt-dlp 主链路（默认 true；失败自动回退 playurl/amagi） */
+  useYtDlp?: boolean
   /** 是否允许 videoshot 作为最后兜底（默认 true） */
   videoshot?: boolean
   log?: (level: 'debug' | 'info' | 'warn', message: string) => void
@@ -67,7 +74,7 @@ async function extractBiliAudio(
   await runBinary(
     ffmpeg,
     ['-y', '-headers', ffmpegHeaders(headers), '-i', audioUrl, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', output],
-    180_000,
+    20_000,
   )
 }
 
@@ -81,14 +88,83 @@ export async function analyzeBili(
   options: BiliAnalysisOptions = {},
 ): Promise<BiliAnalysis> {
   const log = options.log ?? (() => undefined)
-  const stream = await client.streamUrl(input)
-  const info = stream.info
   const root = options.rootDir ?? defaultRoot()
-  const stem = mediaStem(info.bvid, info.title)
   const audioDir = join(root, 'audio')
   const videosDir = join(root, 'videos')
   await mkdir(audioDir, { recursive: true })
   await mkdir(videosDir, { recursive: true })
+
+  // B 站主链路：yt-dlp 取原视频（要求 720~1080P，cookie 带登录态），避免 amagi 只能给 360P。
+  if (options.useYtDlp !== false) {
+    let work: string | undefined
+    try {
+      const info = await client.resolve(input)
+      const stem = mediaStem(info.bvid, info.title)
+      const ytdlp = await resolveYtDlp(options.ytdlpPath)
+      if (ytdlp === undefined) throw new Error('没有找到 yt-dlp')
+      let cookieFile: string | undefined
+      if (client.cookieValue.trim() !== '') {
+        work = await mkdtemp(join(tmpdir(), 'bili-ytdlp-'))
+        cookieFile = join(work, 'cookies.txt')
+        await writeFile(cookieFile, cookieHeaderToNetscape(client.cookieValue, '.bilibili.com'), 'utf8')
+      }
+      const downloaded = await downloadWithYtDlp(input, {
+        bin: ytdlp.path,
+        dir: videosDir,
+        maxHeight: 1080,
+        format: 'bv*[height<=1080][height>=720]+ba/b[height<=1080][height>=720]',
+        ...(cookieFile === undefined ? {} : { cookiesFile: cookieFile }),
+        timeoutMs: 90_000,
+      })
+      const videoPath = join(videosDir, stem + '.mp4')
+      if (downloaded.filePath !== videoPath) {
+        await rm(videoPath, { force: true }).catch(() => undefined)
+        await rename(downloaded.filePath, videoPath)
+      }
+      let audioPath: string | undefined
+      try {
+        const deps = await resolveStoryboardDeps({ ffmpegPath: options.ffmpegPath ?? '' })
+        if (deps.ffmpeg === undefined) throw new Error('没有找到 ffmpeg')
+        const wav = join(audioDir, stem + '.wav')
+        await runBinary(deps.ffmpeg.path, ['-y', '-i', videoPath, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav], 120_000)
+        audioPath = wav
+      } catch (error) {
+        log('warn', 'B 站 yt-dlp 主链路：抽音频失败: ' + (error instanceof Error ? error.message : String(error)))
+      }
+      let storyboard: StoryboardOutcome | undefined
+      let storyboardError: string | undefined
+      if (options.storyboard !== undefined) {
+        try {
+          storyboard = await options.storyboard.buildFromLocalFile(videoPath)
+          const target = join(root, 'storyboards', stem + '.png')
+          await mkdir(join(root, 'storyboards'), { recursive: true })
+          await rm(target, { force: true }).catch(() => undefined)
+          await rename(storyboard.imagePath, target)
+          storyboard = { ...storyboard, imagePath: target }
+        } catch (error) {
+          storyboardError = error instanceof Error ? error.message : String(error)
+          log('warn', 'B 站 yt-dlp 主链路：分镜失败: ' + storyboardError)
+        }
+      }
+      log('info', 'B 站分析：yt-dlp 主链路完成 ' + info.bvid)
+      return {
+        platform: 'bili',
+        info,
+        videoPath,
+        ...(audioPath === undefined ? {} : { audioPath }),
+        ...(storyboard === undefined ? {} : { storyboard }),
+        ...(storyboardError === undefined ? {} : { storyboardError }),
+      }
+    } catch (error) {
+      log('warn', 'B 站 yt-dlp 主链路失败，回退现有链路: ' + (error instanceof Error ? error.message : String(error)))
+    } finally {
+      if (work !== undefined) await rm(work, { recursive: true, force: true }).catch(() => undefined)
+    }
+  }
+
+  const stream = await client.streamUrl(input)
+  const info = stream.info
+  const stem = mediaStem(info.bvid, info.title)
 
   let audioPath: string | undefined
   const audioCandidates = rankBiliCandidates(stream.audioCandidates.length > 0
@@ -100,7 +176,9 @@ export async function analyzeBili(
       log('warn', 'B 站分析：没有找到 ffmpeg，跳过音频')
     } else {
       const wav = join(audioDir, stem + '.wav')
+      const audioDeadline = Date.now() + 35_000
       for (const candidate of audioCandidates.slice(0, 4)) {
+        if (Date.now() >= audioDeadline) break
         try {
           log('info', 'B 站分析：抽音频 ' + info.bvid)
           await extractBiliAudio(deps.ffmpeg.path, candidate, stream.headers, wav)
@@ -120,7 +198,9 @@ export async function analyzeBili(
   let storyboardError: string | undefined
   if (options.storyboard !== undefined) {
     // B 站 CDN 镜像会偶发 403（同一视频换一次流就能过）：失败时重新 playurl 再试
+    const directDeadline = Date.now() + 25_000
     for (let attempt = 0; attempt < 3 && storyboard === undefined; attempt += 1) {
+      if (Date.now() >= directDeadline) break
       try {
         const current = attempt === 0 ? stream : await client.streamUrl(input)
         storyboard = await options.storyboard.buildFromBiliStream({
@@ -130,6 +210,9 @@ export async function analyzeBili(
           candidates: current.candidates,
           audioCandidates: current.audioCandidates,
           headers: current.headers,
+          maxCandidates: 2,
+          perAttemptTimeoutMs: 12_000,
+          deadlineAt: directDeadline,
         })
       } catch (error) {
         storyboardError = error instanceof Error ? error.message : String(error)
@@ -171,7 +254,7 @@ export async function analyzeBili(
       const local = join(videosDir, stem + '.mp4')
       const response = await fetch(amagiUrls[0]!, {
         headers: stream.headers,
-        signal: AbortSignal.timeout(180_000),
+        signal: AbortSignal.timeout(90_000),
       })
       if (!response.ok) throw new Error('下载 amagi 视频失败：HTTP ' + String(response.status))
       const { writeFile } = await import('node:fs/promises')
