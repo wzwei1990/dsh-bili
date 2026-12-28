@@ -1,6 +1,6 @@
 {
   "name": "dsh-bili",
-  "version": "0.6.16",
+  "version": "0.6.17",
   "description": "Bilibili for DeepSeek Harness: resolve b23/BV links, read subtitles, hand the content to the model (roadmap: browse, share cards, live danmaku)",
   "type": "module",
   "main": "lib/index.js",
@@ -40,7 +40,7 @@
     "url": "https://github.com/wzwei1990/dsh-bili/issues"
   },
   "engines": {
-    "dsh": "^0.3.0-rc.1",
+    "dsh": "^0.3.0-rc.1 || ^0.4.0-rc.1",
     "node": ">=22"
   },
   "dsh": {
@@ -57,15 +57,15 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.2",
-    "@deepseek-ai/dsh-tools": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-tools": "^0.3.0-rc.1 || ^0.4.0-rc.1",
     "@deepseek-ai/schemastery": "^3.18.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0",
-    "@deepseek-ai/cordis": "4.0.5",
-    "@deepseek-ai/dsh-tools": "0.2.1-rc.2",
-    "@deepseek-ai/schemastery": "3.18.5"
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.1",
+    "@deepseek-ai/schemastery": "~3.21.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
