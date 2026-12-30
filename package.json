@@ -1,6 +1,6 @@
 {
   "name": "dsh-bili",
-  "version": "0.6.17",
+  "version": "0.6.18",
   "description": "Bilibili for DeepSeek Harness: resolve b23/BV links, read subtitles, hand the content to the model (roadmap: browse, share cards, live danmaku)",
   "type": "module",
   "main": "lib/index.js",
@@ -64,7 +64,7 @@
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0",
     "@deepseek-ai/cordis": "~4.3.0",
-    "@deepseek-ai/dsh-tools": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.2",
     "@deepseek-ai/schemastery": "~3.21.0"
   },
   "scripts": {
